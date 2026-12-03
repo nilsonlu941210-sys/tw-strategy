@@ -42,11 +42,22 @@ pip install pandas numpy
 | `risk_us.csv.gz` | 費半、那斯達克、S&P 500、VIX、那斯達克期貨、美國 10 年債殖利率 | 2005–2026/10 |
 | `risk_day_YYYY.csv.gz` | 三大法人買賣超、融資融券 | 2005–2026 |
 | `risk_fut.csv.gz` | 外資台指期未平倉與交易淨額 | 2023/11 起 |
+| `inst_YYYY.csv.gz` | 個股三大法人買賣超：date, stock_id, market, foreign, trust, dealer（單位：股） | 2013–2026 |
+| `eps_0～3.csv.gz` | 個股季財報（依股票分成 4 檔）：date（季末日）, stock_id, type（EPS、Revenue、GrossProfit、IncomeAfterTaxes 等）, value | 2004Q1–2026Q3 |
+| `dividends.csv.gz` | 除權息：date, stock_id, prev_close, ref（參考價）, value, kind | 2013–2026/10 |
+| `def_tw.csv` | 防守資產日收盤（長格式 date, id, close）：0050、00635U、00679B、00719B、00646，`_div` 結尾為配息 | 2010–2026/11 |
+| `def_us.csv` | 美股 ETF 與匯率：GLD、IEF、SHY、SPY、TLT、TWD=X | 2004–2026/11 |
+| `idx.csv` | S&P 500 與加權指數長期收盤 | 1950／1997 起 |
+| `fred_*.csv` | 美國總經（FRED）：BAA 公司債殖利率、高收益債利差、10 年債、10Y−3M 利差、3 個月國庫券、失業率、衰退期間 | 依序列 |
+| `old_px_*.csv.gz`、`old_taiex.csv.gz` | 1998–2005 個股與加權日線（**不完整**：只有部分股票分片） | 1998–2005 |
+| `old_delisting.csv`、`old_info.csv` | 下市股票清單（避免存活者偏誤）、股票基本資料與產業 | — |
 | `state.pkl` | App 每日用的狀態（最近約 320 個交易日的還原收盤 adj、成交金額、股票池、產業等） | 最近 |
 
 注意事項：
 - `stock_id` 讀取時要用字串（`dtype={'stock_id': str}`），否則 ETF 代號前面的 0 會不見。
 - 未還原價格在除權息日會跳空，RSI、跌幅類指標會被影響；可排除 6–9 月訊號做穩健性檢查，或用 `hist_div` 自行還原（只到 2013）。
+- **財報不能用季末日當作可用日**：季報公布期限約為 Q1 5/15、Q2 8/14、Q3 11/14、年報 3/31；回測時要以公布期限之後才算「知道」，否則就是偷看未來。`eps` 檔的數值是單季還是累計，使用前請自行檢查。
+- 研究個股長期報酬時，要把下市股票算進去（`old_delisting.csv`），否則會高估報酬。
 - 單日漲跌超過 10.5% 多半是減資、分割等公司行為（台股漲跌幅限制 10%，2015/6 前 7%），事件窗內有這種日子建議排除。
 
 ## 四、範例：E5 RSI 抄底
