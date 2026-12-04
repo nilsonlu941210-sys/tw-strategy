@@ -1,0 +1,40 @@
+name: 研究-下載 2013–2026 月營收
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mk: [sii, otc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install requests pandas
+      - run: python research/rev2_download.py ${{ matrix.mk }} 2>&1 | tee log_rev2_${{ matrix.mk }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rev2-${{ matrix.mk }}
+          path: |
+            hist_rev2_*.csv.gz
+            log_rev2_*.txt
+  merge:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: parts, merge-multiple: true}
+      - name: 存到 hist-data 分支
+        run: |
+          git clone -q --depth 1 -b hist-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out
+          cp parts/* out/ && cd out && ls -la
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "2013–2026 月營收 $(date -u +%F)"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hist-data
